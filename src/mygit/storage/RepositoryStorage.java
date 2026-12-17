@@ -11,42 +11,30 @@ import mygit.datastructures.MyArrayList;
 
 public interface RepositoryStorage {
 
-    boolean isRepositoryInitialized(String workingDir);
+    // --- Repository Lifecycle ---
+    boolean repositoryExists(String workingDir);
 
     void initRepository(String workingDir);
 
-    void loadRepository(Repository repo);
+    void loadRepository(Repository repository);
 
+    // --- Metadata (Config, HEAD, MergeState) ---
     void saveConfig(String workingDir, Config config);
 
     void saveHead(String workingDir, String headRef, boolean detached);
 
+    void saveMergeState(String workingDir, MergeState mergeState);
+
+    void deleteMergeState(String workingDir);
+
+    // --- Branches ---
     void saveBranch(String workingDir, Branch branch);
 
     Branch loadBranch(String workingDir, String branchName);
 
     MyArrayList<Branch> loadAllBranches(String workingDir);
 
-    void saveMergeState(String workingDir, MergeState state);
-
-    void deleteMergeState(String workingDir);
-
-    void saveStagingArea(String workingDir, StagingArea stagingArea);
-
-    void copyToStaging(String workingDir, String relativePath);
-
-    void writeContentToStaging(String workingDir, String relativePath, byte[] content);
-
-    void removeStagedFile(String workingDir, String relativePath);
-
-    void clearStagingFiles(String workingDir);
-
-    byte[] readStagedFileBytes(String workingDir, String relativePath);
-
-    String readStagedFileString(String workingDir, String relativePath);
-
-    boolean stagedFileExists(String workingDir, String relativePath);
-
+    // --- Commits ---
     void saveCommitMetadata(String workingDir, Commit commit);
 
     void writeCommitFile(String workingDir, String commitId, String relativePath, byte[] content);
@@ -55,11 +43,29 @@ public interface RepositoryStorage {
 
     String readCommitFileString(String workingDir, String sourceCommitId, String relativePath);
 
-    String normalizeAndValidatePath(String workingDir, String inputPath);
+    // --- Staging Area ---
+    void saveStagingIndex(String workingDir, StagingArea stagingArea);
 
-    boolean workingFileExists(String workingDir, String relativePath);
+    void saveStagedFile(String workingDir, String relativePath, byte[] content);
+
+    void deleteStagedFile(String workingDir, String relativePath);
+
+    byte[] readStagedFileBytes(String workingDir, String relativePath);
+
+    String readStagedFileString(String workingDir, String relativePath);
+
+    void clearStagingFiles(String workingDir);
+
+    // --- Working Area ---
+    String normalizeAndValidateRelativePath(String workingDir, String userPath);
+
+    boolean workingPathExists(String workingDir, String relativePath);
 
     boolean isWorkingDirectory(String workingDir, String relativePath);
+
+    MyArrayList<String> listAllWorkingFiles(String workingDir);
+
+    MyArrayList<String> listWorkingFilesUnder(String workingDir, String relativePath);
 
     byte[] readWorkingFileBytes(String workingDir, String relativePath);
 
@@ -71,25 +77,28 @@ public interface RepositoryStorage {
 
     void deleteWorkingFile(String workingDir, String relativePath);
 
-    MyArrayList<String> listAllWorkingFiles(String workingDir);
-
-    MyArrayList<String> listWorkingFilesUnder(String workingDir, String relativeDir);
-
     void cleanEmptyDirectories(String workingDir);
 
-    boolean isDirectoryMissingOrEmpty(String dirPath);
+    String resolveExternalPath(String baseDir, String targetPath);
 
+    // --- Remote & Pull Requests ---
     boolean isRemoteInitialized(String remotePath);
 
     void initRemoteRepository(String remotePath);
 
     Repository loadRemoteRepository(String remotePath);
 
-    void copyCommitToRepo(String srcWorkingDir, String dstWorkingDir, String commitId);
+    void copyCommitDirectory(String sourceRoot, String targetRoot, String commitId);
 
-    void cloneRepositoryData(String remotePath, String localPath);
+    void saveRemoteBranch(String remotePath, Branch branch);
+
+    Branch loadRemoteBranch(String remotePath, String branchName);
+
+    void cloneRepositoryFiles(String remotePath, String localTargetPath);
 
     MyArrayList<PullRequest> loadPullRequests(String remotePath);
 
     void savePullRequest(String remotePath, PullRequest pr);
+
+    int getNextPullRequestId(String remotePath);
 }
